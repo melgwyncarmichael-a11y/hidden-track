@@ -47,3 +47,7 @@ Then open `site/index.html`, or share `hidden-track.html`. The tests also run wi
 ## Data
 
 Taste Profile subset of the Million Song Dataset (McFee, Bertin-Mahieux, Ellis and Lanckriet, 2012), collected by The Echo Nest. Sleeves are drawn, not real cover art.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). It does not cover the song and listening data, including the results saved inside `index.html`, which come from the dataset above and follow its terms.
