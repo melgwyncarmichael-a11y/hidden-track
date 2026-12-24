@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hidden Track: a music recommender</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191226);--ink:light-dark(#1c1330,#f3eefc);--soft:light-dark(#5f5574,#b9aed0);--band:light-dark(#c9b6ff,#3a2870);--line:light-dark(#ddd5ec,#40345a);--pale:light-dark(#f4f0fd,#241a38);--mark:light-dark(#5b3fd6,#a58cff);--hot:light-dark(#c93a05,#ff8a57);--on:light-dark(#fff,#191226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk",Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:20px}p{margin:0;max-width:68ch}
+.wrap{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--ink);background:transparent;padding:8px 14px}
+button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}h3 .ic{width:22px;height:22px;vertical-align:-4px;margin-inline-end:8px;color:var(--mark)}.big .ic{width:28px;height:28px;display:block;margin-bottom:8px}.seek{position:relative}.seek .ic{position:absolute;left:14px;top:12px;color:var(--soft);pointer-events:none}.seek input{padding-inline-start:44px}select,input{background:var(--bg);font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button[aria-pressed=true],button[aria-current=page],.solid{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soft{color:var(--soft)}.small{font-size:14px}[hidden]{display:none!important}
+.cover{display:block;width:100%;aspect-ratio:1;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--band);padding-block:26px 0}
+header .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px}
+nav{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
+nav button{flex:none;border:0;border-radius:8px 8px 0 0}nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+section.view{padding-block:28px 56px}
+.head{display:grid;gap:8px;margin-bottom:22px}
+
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:14px 28px;align-items:end;margin-bottom:24px}
+.ctl label,.lab{display:block;font-size:14px;font-weight:600;margin-bottom:5px}
+.shelf{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px 18px}
+.shelf li{display:flex;flex-direction:column;gap:9px}.shelf .t{font-weight:700;line-height:1.25}
+.shelf .art{position:relative}.rank{position:absolute;left:8px;top:8px;background:var(--bg);color:var(--ink);border-radius:6px;min-width:30px;text-align:center;font-weight:700;padding:2px 6px}
+.meter{height:7px;border-radius:4px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--mark);border-radius:0 4px 4px 0}
+.link{border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px;justify-content:start;font-size:14px;margin-top:auto}
+.hist{margin-top:36px;padding-top:22px;border-top:2px solid var(--ink)}
+.hist ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px 24px}
+.song{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center}.song b{display:block;line-height:1.25}
+@media(max-width:860px){.ctl{grid-template-columns:1fr}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:start}
+.panel{background:var(--pale);border-radius:12px;padding:20px}
+.list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.step{display:flex;align-items:center;gap:4px}.step button{width:44px;padding:0;border-color:var(--line)}.step span{min-width:22px;text-align:center;font-weight:700}
+.find .song{grid-template-columns:48px 1fr 24px}.find button{width:100%;border:0;padding:4px;text-align:start;font-weight:400}.find button:hover{background:var(--band)}
+.got{grid-template-columns:28px 56px 1fr 92px}
+@media(max-width:860px){.two{grid-template-columns:1fr;gap:24px}.got{grid-template-columns:24px 48px 1fr 64px}}
+
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:2px solid var(--ink);margin-bottom:28px}.kpi div{padding:14px 12px 14px 0}.kpi b{display:block;font:700 clamp(25px,3.6vw,40px)/1.1 "Familjen Grotesk",sans-serif}
+.bars{display:grid;gap:9px;margin-top:16px}.bar{display:grid;grid-template-columns:minmax(0,11em) 1fr 3.6em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:16px;background:var(--mark);border-radius:0 4px 4px 0;min-width:2px}.bar.best i{background:var(--hot)}.bar span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:end;gap:4px;margin-top:16px}.cols button{flex:1;height:200px;padding:0;border:0;border-radius:4px;display:flex;flex-direction:column;justify-content:end;font-size:13px;font-weight:500;gap:4px}
+.cols i{background:var(--mark);border-radius:4px 4px 0 0;width:100%;max-width:44px;margin:auto;margin-block:0}.cols button[aria-pressed=true]{background:var(--pale);color:var(--ink)}.cols button[aria-pressed=true] i{background:var(--hot)}.cols button:hover{background:var(--pale)}
+.gap{display:grid;gap:36px}
+@media(max-width:600px){.kpi{grid-template-columns:1fr 1fr}.bar{grid-template-columns:minmax(0,8em) 1fr 3.2em}}
+
+.multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 44px}.multi p{font-size:14px;color:var(--soft)}
+@media(max-width:700px){.multi{grid-template-columns:1fr}}
+
+dl{margin:14px 0 0;display:grid;gap:14px}dt{font-weight:700}dd{margin:2px 0 0}
+.how{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px 44px}dt .ic{vertical-align:-4px;margin-inline-end:8px;color:var(--mark)}
+footer{border-top:1px solid var(--line);padding-block:20px 40px}footer:empty{display:none}
+.take{display:grid;gap:36px}.take h3{padding-top:18px;border-top:2px solid var(--ink)}.take dl{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:20px 44px}
+</style></head><body>
+<header><div class="wrap"><div class="top"><h1>Hidden Track</h1><p class="small" id="tag"></p></div>
+<nav aria-label="Views" id="nav"></nav></div></header>
+<main class="wrap">
+<p id="missing" class="panel" style="margin-top:28px" hidden>The results are missing. Run <b>python run.py</b> in the project folder, then reload this page.</p>
+<section class="view" id="v-build" hidden><div class="head"><h2>Pick songs you like, get ten more</h2><p class="soft">Suggestions come from songs that share the same listeners.</p></div>
+<div class="two"><div class="panel"><label class="lab" for="q">Add a song</label><div class="seek" data-ic="search"><input id="q" type="search" autocomplete="off" placeholder="Search title or artist" style="width:100%"></div><div class="list find" id="found"></div>
+<ul class="list" id="picks"></ul><div style="margin-top:18px"><span class="lab">Or start from a mix</span><div class="row" id="presets"></div></div></div>
+<div><div class="row" style="justify-content:space-between"><h3 data-ic="star">Your top 10</h3><div class="row" id="mode"></div></div><ol class="list" id="mine"></ol></div></div></section>
+
+<section class="view" id="v-listener" hidden><div class="head"><h2 id="lTitle"></h2><p class="soft" id="lSub"></p></div>
+<div class="ctl"><div><label for="who">Listener</label><div class="row"><select id="who"></select><button id="rand" data-ic="random">Random</button></div></div>
+<div><span class="lab">Model</span><div class="row" id="models"></div></div></div>
+<ol class="shelf" id="shelf"></ol>
+<div class="hist" id="hist"><h3 data-ic="clock">What they already play</h3><ul id="histList"></ul><button id="allHist" style="margin-top:16px"></button></div></section>
+
+<section class="view" id="v-models" hidden><div class="head"><p class="soft">Do personal recommendations beat simply suggesting popular songs?</p><h2 id="mTitle"></h2><p class="soft" id="mSub"></p></div>
+<div class="multi" id="metrics"></div>
+<div class="hist"><h3 data-ic="models">How each model thinks</h3><dl class="how" id="how"></dl></div></section>
+
+<section class="view" id="v-explore" hidden><div class="head"><h2>Explore the data</h2><p class="soft" id="eSub"></p></div>
+<div class="kpi" id="kpi"></div>
+<div class="two"><div class="gap"><div><h3 data-ic="cal">Plays by release year</h3><p class="soft small" id="yNote"></p><div class="cols" id="years"></div></div><div><h3 data-ic="explore">How often a listener plays a song</h3><p class="soft small">Share of listener and song pairs at each play count</p><div class="bars" id="dist"></div></div></div>
+<div class="gap"><div><div class="row" style="justify-content:space-between"><h3 data-ic="star"><span id="topH"></span></h3><div class="row" id="by"></div></div><div class="bars" id="topS"></div></div><div><h3 data-ic="mic"><span id="artH"></span></h3><div class="bars" id="topA"></div></div></div></div></section>
+<section class="view" id="v-takeaways" hidden><div class="head"><h2>What this means for a music service</h2><p class="soft">Conclusions from this test, not from a live service.</p></div>
+<div class="take" id="take"></div></section>
+<footer class="small soft" id="foot"></footer>
+</main>
+<script src="data/songs.js"></script><script src="data/neighbours.js"></script><script src="data/listeners.js"></script><script src="data/metrics.js"></script><script src="data/summary.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ---- icons: 24px line set, decorative (every button keeps its text or aria-label) ----
+const IC={
+listener:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+build:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h7M15 18h5"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="18" r="2"/>',
+explore:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+models:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.2 8.2l3.6 7.6M16.8 8.2l-3.6 7.6"/>',
+handoff:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+pop:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+user:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+item:'<circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V5l12-2v13"/>',
+svd:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+clus:'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="9" r="3"/><circle cx="10" cy="17" r="3"/>',
+random:'<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+more:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+dance:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+quiet:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+loud:'<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+mixed:'<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/>',
+bin:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',
+play:'<path d="M7 4l13 8-13 8z"/>',grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.200-5.600-3-5.600 3 1.100-6.200L3 9.600l6.200-.9z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+f1:'<path d="M12 4v17M7 21h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>',rmse:'<path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3"/>',
+p:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',r:'<path d="M4 4h16l-6 8v7l-4 2v-9z"/>',
+book:'<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M12 8h4M12 12h4"/>',file:'<path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14l3 3 3-3"/>',
+json:'<path d="M9 4C6 4 7 8 7 10s-2 2-2 2 2 0 2 2-1 6 2 6M15 4c3 0 2 4 2 6s2 2 2 2-2 0-2 2 1 6-2 6"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H3V3h12v2"/>',check:'<path d="M4 12l6 6L20 6"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
+// ---- sleeves ----
+const pal=[['#ff5a1f','#ffe0c2','#1c1330'],['#5b3fd6','#ffd6e6','#ff5a1f'],['#f6b8d0','#c4123f','#1c1330'],['#1c1330','#c9b6ff','#ff5a1f'],['#ffd34d','#1c1330','#d6336c'],['#0f7c86','#fbe9c6','#ff5a1f'],['#d6336c','#ffe0c2','#3a2870'],['#bfe3f2','#24408e','#ff5a1f']];
+const cover=i=>{const[a,b,c]=pal[i*5%8],v=(i+Math.floor(i/24))%6,o=18+i*13%30;
+ const s=[`<circle cx="50" cy="50" r="38" fill="${b}"/><circle cx="50" cy="50" r="24" fill="${a}"/><circle cx="50" cy="50" r="11" fill="${c}"/>`,
+ `<path d="M0 ${o+30}Q25 ${o} 50 ${o+30}T100 ${o+30}V100H0Z" fill="${b}"/><path d="M0 ${o+48}Q25 ${o+18} 50 ${o+48}T100 ${o+48}V100H0Z" fill="${c}"/>`,
+ [0,1,2,3,4].map(k=>`<rect x="${10+k*17}" y="${90-(20+(i*(k+3)*11)%58)}" width="11" height="${20+(i*(k+3)*11)%58}" fill="${k%2?c:b}"/>`).join(''),
+ `<path d="M0 100A100 100 0 0 1 100 0V34A66 66 0 0 0 34 100Z" fill="${b}"/><path d="M50 100A50 50 0 0 1 100 50V100Z" fill="${c}"/>`,
+ `<circle cx="${o+20}" cy="38" r="22" fill="${c}"/><path d="M0 66H100V100H0Z" fill="${b}"/><path d="M0 74H100M0 82H100M0 90H100" stroke="${a}" stroke-width="3"/>`,
+ `<path d="M50 0H100V50A50 50 0 0 1 50 0Z" fill="${b}"/><path d="M0 50A50 50 0 0 1 50 100H0Z" fill="${b}"/><circle cx="50" cy="50" r="17" fill="${c}"/>`][v];
+ return`<svg class="cover" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${a}"/>${s}</svg>`};
+IC.takeaways='<path d="M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0v3h-7z"/>';
+IC.als='<path d="M3 12c3-8 6-8 9 0s6 8 9 0"/><path d="M3 12h18"/>';
+// ---- results saved by the pipeline ----
+const D=window.DATA||{},ready=['songs','near','listeners','metrics','summary'].every(k=>D[k]);
+if(!ready)$('missing').hidden=false;else{
+const s=D.songs,N=s.title.length,LS=D.listeners,SUM=D.summary,K=D.near.k;
+const unpack=b=>{const t=atob(b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return new Uint16Array(a.buffer)};
+const NEAR=Object.fromEntries(['familiar','deep'].map(k=>[k,{song:unpack(D.near[k].song),sim:unpack(D.near[k].sim)}]));
+const num=x=>Math.round(x).toLocaleString('en'),short=x=>Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(x),pc=(x,d=0)=>(x*100).toFixed(d)+'%';
+const MD=[['pop','Popularity','Suggests the songs with the most listeners. The same list for everyone, minus what you already play.'],['item','Item-item','Finds songs that share listeners with the ones you play.'],['user','User-user','Finds the listeners most like you and suggests what they play.'],['clus','Clustering','Puts listeners into taste groups and suggests what is popular in yours.'],['svd','SVD','Compresses all the plays into hidden taste patterns, then matches songs to yours.'],['als','Implicit ALS','Also learns hidden taste patterns, but is designed for listening data: more plays mean more certainty, not a higher rating.']];
+const nameOf=m=>MD.find(x=>x[0]===m)[1];
+const why=(m,x)=>m==='pop'?`Played by ${num(x)} of ${num(SUM.used.listeners)} listeners`:m==='user'?`${num(x)} of the ${num(SUM.nearest)} most similar listeners play it`:m==='clus'?`${x}% of their taste group play it`:m==='item'?`Because they play ${s.title[x]}`:`Closest in taste pattern to ${s.title[x]}`;
+const song=(i,extra='',tag='li',cls='song')=>`<${tag} class="${cls}">${cover(i)}<div><b>${esc(s.title[i])}</b><span class="soft small">${esc(s.artist[i])}</span></div>${extra}</${tag}>`;
+// ---- state ----
+const PRESETS=[
+['Indie','mixed',[['Electric Feel','MGMT'],['Float On','Modest Mouse'],['Cosmic Love','Florence + The Machine']]],
+['Dance pop','dance',[['Alejandro','Lady GaGa'],['Bulletproof','La Roux'],['I Gotta Feeling','Black Eyed Peas']]],
+['Rap','loud',[['Without Me','Eminem'],['Mockingbird','Eminem'],['Forever','Drake / Kanye West / Lil Wayne / Eminem']]],
+['Classic rock','star',[['Hotel California','Eagles'],["Livin' On A Prayer",'Bon Jovi'],['Angie','The Rolling Stones']]]];
+const find=([t,a])=>s.title.findIndex((x,i)=>x===t&&s.artist[i]===a);
+const mix=PRESETS.map(([n,icon,l])=>[n,icon,l.map(find).filter(i=>i>=0)]);
+const S={v:'build',u:0,m:'item',picks:(mix[0]?.[2]||[0,1,2]).map(i=>[i,3]),by:'ears',yr:null,all:false,mode:'familiar'};
+const views=[['build','Build your own'],['listener','Listener'],['models','Models'],['explore','Explore'],['takeaways','Takeaways']];
+$('nav').innerHTML=views.map(([k,n])=>`<button data-v="${k}">${ic(k)}${n}</button>`).join('');
+$('who').innerHTML=LS.map((_,u)=>`<option value="${u}">Listener ${u+1}</option>`).join('')+'<option value="-1">New listener</option>';
+$('tag').textContent=`A music recommender built on ${num(N)} songs and ${num(SUM.used.listeners)} real, anonymous listeners`;
+$('foot').innerHTML=`Data: Taste Profile subset of the Million Song Dataset (McFee, Bertin-Mahieux, Ellis and Lanckriet, 2012), collected by The Echo Nest. This project uses the ${num(N)} most popular songs and ${num(SUM.used.listeners)} listeners who play at least 30 of them, so results favour active listeners and popular songs. The dataset's authors flagged some songs as wrongly or doubtfully titled. Those are removed, but a few wrong titles may remain. Sleeves are drawn, not real cover art.`;
+function show(){views.forEach(([k])=>$('v-'+k).hidden=k!==S.v);$('nav').querySelectorAll('button').forEach(b=>b.dataset.v===S.v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+// ---- build your own ----
+function suggest(picks,mode='familiar',n=10){const{song:nearSong,sim:nearSim}=NEAR[mode],score=new Float64Array(N),by=new Map(),has=new Set(picks.map(p=>p[0]));
+ for(const[j,r]of picks)for(let c=j*K;c<j*K+K;c++){const i=nearSong[c],x=Math.log1p(r)*nearSim[c]/65535;if(!x||has.has(i))continue;score[i]+=x;if(!by.has(i))by.set(i,[]);by.get(i).push([x,j])}
+ return[...by.keys()].sort((a,b)=>score[b]-score[a]||a-b).slice(0,n).map(i=>[i,score[i],by.get(i).sort((a,b)=>b[0]-a[0]).map(x=>x[1])])}
+window.suggest=suggest;
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),hay=s.title.map((t,i)=>plain(t+' '+s.artist[i]));
+$('presets').innerHTML=mix.map((p,k)=>`<button data-p="${k}">${ic(p[1])}${p[0]}</button>`).join('')+`<button data-p="x">${ic('bin')}Clear</button>`;
+function build(){const P=S.picks,has=new Set(P.map(p=>p[0]));
+ $('picks').innerHTML=P.length?P.map(([i,r],k)=>song(i,`<div class="step"><button data-k="${k}" data-d="-1" aria-label="${r>1?'Fewer plays of':'Remove'} ${esc(s.title[i])}">${ic(r>1?'minus':'bin')}</button><span aria-label="${r} plays">${r}</span><button data-k="${k}" data-d="1" ${r>9?'disabled':''} aria-label="More plays of ${esc(s.title[i])}">${ic('plus')}</button></div>`)).join(''):'<li>No songs yet. Search above or start from a mix.</li>';
+ const words=plain($('q').value).split(/\s+/).filter(Boolean),f=[];
+ if(words.length)for(let i=0;i<N&&f.length<6;i++)if(!has.has(i)&&words.every(w=>hay[i].includes(w)))f.push(i);
+ $('found').innerHTML=words.length?(f.map(i=>`<button class="song" data-add="${i}" aria-label="Add ${esc(s.title[i])} by ${esc(s.artist[i])}">${cover(i)}<span><b>${esc(s.title[i])}</b><span class="soft small">${esc(s.artist[i])}</span></span>${ic('plus')}</button>`).join('')||`<p>No match. Only the ${num(N)} most popular songs are included.</p>`):'';
+ $('mode').innerHTML=[['familiar','Familiar'],['deep','Less obvious']].map(x=>`<button data-mode="${x[0]}" aria-pressed="${S.mode===x[0]}">${x[1]}</button>`).join('');
+ const out=suggest(P,S.mode),mx=out[0]?.[1];
+ $('mine').innerHTML=P.length?out.map(([i,v,b],k)=>`<li class="song got"><b>${k+1}</b>${cover(i)}<div><b>${esc(s.title[i])}</b><span class="soft small">${esc(s.artist[i])}. Because you picked ${b.slice(0,2).map(j=>esc(s.title[j])).join(' and ')}</span></div><div class="meter" role="img" aria-label="Strength ${Math.round(v/mx*100)} out of 100"><i style="width:${v/mx*100}%"></i></div></li>`).join(''):'<li>Add a song to see recommendations.</li>'}
+// ---- listener ----
+function listener(){const nu=S.u<0,L=LS[S.u],m=nu?'pop':S.m;$('who').value=S.u;
+ $('models').innerHTML=MD.map(([k,n])=>`<button data-m="${k}" aria-pressed="${k===m}" ${nu&&k!=='pop'?'disabled':''}>${ic(k)}${n}</button>`).join('');
+ const order=s.listeners.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,10);
+ const[top,x]=nu?[order.map(o=>o[1]),order.map(o=>o[0])]:L.recs[m];
+ $('lTitle').textContent=nu?'Top 10 for a new listener':`Top 10 for Listener ${S.u+1}`;
+ $('lSub').textContent=nu?'With no play history, only the popularity model can make a suggestion.':`${nameOf(m)} model. They already play ${L.count??L.songs.length} of these songs, which are left out.`;
+ $('shelf').innerHTML=top.map((i,k)=>{const n=nu?0:MD.filter(q=>L.recs[q[0]][0].includes(i)).length;return`<li><div class="art">${cover(i)}<span class="rank">${k+1}</span></div><div><div class="t">${esc(s.title[i])}</div><div class="soft small">${esc(s.artist[i])}${s.year[i]?', '+s.year[i]:''}</div></div><div class="small">${esc(why(m,x[k]))}</div>${nu?'':`<div class="small soft">In ${n} of ${MD.length} models' top 10</div>`}<button class="link" data-like="${i}">${ic('more')}More like this</button></li>`}).join('');
+ $('hist').hidden=nu||!L.songs;if(nu||!L.songs)return;const h=L.songs.map((i,k)=>[L.plays[k],i]).sort((a,b)=>b[0]-a[0]);
+ $('histList').innerHTML=h.slice(0,S.all?h.length:12).map(([r,i])=>song(i,`<span class="small">${num(r)} ${r>1?'plays':'play'}</span>`)).join('');
+ $('allHist').hidden=h.length<=12;$('allHist').textContent=S.all?'Show fewer':`Show all ${h.length} songs`}
+// ---- models ----
+const bars=(a,f=x=>x,mx=Math.max(...a.map(x=>x[1])))=>a.map(([n,v,b])=>`<div class="bar ${b?'best':''}" title="${esc(n)}: ${f(v)}"><span>${esc(n)}</span><i style="width:${v/mx*100}%"></i><span>${f(v)}</span></div>`).join('');
+function models(){const R=D.metrics,best=k=>MD.map(x=>x[0]).reduce((a,b)=>R[b][k]>R[a][k]?b:a),b=best('hit'),[d,lo,hi]=R[b].vs.hit,p=x=>(x*100).toFixed(1);
+ $('mTitle').textContent=b==='pop'?'No. Popularity did best in this test':lo<=0?`Too close to call: ${nameOf(b)} and popularity tie`:`Yes. ${nameOf(b)} finds a hidden song for ${pc(R[b].hit)} of listeners, popularity for ${pc(R.pop.hit)}`;
+ $('mSub').textContent=`I hid 20% of the songs of ${num(SUM.scored)} listeners, then checked whether each model's top 10, chosen from all ${num(N)} songs, included any of them. `+(b==='pop'?'':`${nameOf(b)} leads popularity by ${p(d)} percentage points (95% range ${p(lo)} to ${p(hi)}).`);
+ $('metrics').innerHTML=[['hit','p','Hit rate','Listeners with at least one hidden song in their top 10.'],['recall','r','Recall','Share of a listener\'s hidden songs that made the top 10.'],['ndcg','f1','Ranking quality (NDCG)','Rewards placing hidden songs nearer the top. 100% is a perfect order.'],['coverage','grid','Coverage','Share of all songs that get recommended to someone. Higher means more variety, not better accuracy.']].map(([k,i,t,x])=>`<div><h3>${ic(i)}${t}</h3><p>${x}</p><div class="bars">${bars(MD.map(([m,n])=>[n,R[m][k],m===best(k)]),v=>pc(v,1),k==='coverage'||k==='hit'?1:undefined)}</div></div>`).join('');
+ $('how').innerHTML=MD.map(([m,n,t])=>`<div><dt>${ic(m)}${n}</dt><dd>${t}</dd></div>`).join('')}
+// ---- explore ----
+const bin=y=>!y?null:y<1980?0:Math.floor(y/5)*5,label=b=>+b?(+b===2010?'2010':`${b} to ${+b+4}`):'before 1980';
+function explore(){const all=[...Array(N).keys()],U=SUM.used;
+ $('eSub').textContent=`The full dataset has ${num(SUM.listeners)} listeners and ${num(SUM.songs)} songs. These figures cover the part used here. Pick a release period to filter the songs and artists.`;
+ $('kpi').innerHTML=[[num(U.listeners),'listeners','user'],[num(U.songs),'songs','item'],[short(U.pairs),'listener and song pairs','grid'],[pc(U.pairs/U.listeners/U.songs,1),'of all possible pairs have a play','explore']].map(x=>`<div class="big">${ic(x[2])}<b>${x[0]}</b><span class="small">${x[1]}</span></div>`).join('');
+ const Y={0:0};for(let y=1980;y<=2010;y+=5)Y[y]=0;all.forEach(i=>{const b=bin(s.year[i]);if(b!=null)Y[b]+=s.plays[i]});const mx=Math.max(...Object.values(Y));
+ $('yNote').textContent=`${num(all.filter(i=>!s.year[i]).length)} songs have no known year and are left out. Data ends in 2010.`;
+ $('years').innerHTML=Object.entries(Y).map(([y,v])=>`<button data-y="${y}" aria-pressed="${S.yr===+y}" aria-label="${label(y)}: ${num(v)} plays" title="${label(y)}: ${num(v)} plays"><span>${short(v)}</span><i style="height:${v/mx*145}px"></i><span>${+y||'<1980'}</span></button>`).join('');
+ const T=SUM.dist.reduce((a,b)=>a+b);$('dist').innerHTML=bars(SUM.dist.map((v,k)=>[['1 play','2 plays','3 plays','4 plays','5 to 9','10 to 19','20 or more'][k],v/T]),v=>pc(v));
+ const ok=all.filter(i=>S.yr==null||bin(s.year[i])===S.yr),val=i=>S.by==='plays'?s.plays[i]:S.by==='ears'?s.listeners[i]:s.plays[i]/s.listeners[i],per=S.yr==null?'':`, ${label(S.yr)}`;
+ $('topH').textContent='Top songs'+per;$('artH').textContent='Top artists by plays'+per;
+ $('by').innerHTML=[['ears','Listeners'],['plays','Plays'],['avg','Plays each']].map(x=>`<button data-by="${x[0]}" aria-pressed="${S.by===x[0]}">${x[1]}</button>`).join('');
+ $('topS').innerHTML=bars(ok.map(i=>[s.title[i],val(i)]).sort((a,b)=>b[1]-a[1]).slice(0,10),v=>S.by==='avg'?v.toFixed(1):short(v));
+ const A={};ok.forEach(i=>A[s.artist[i]]=(A[s.artist[i]]||0)+s.plays[i]);$('topA').innerHTML=bars(Object.entries(A).sort((a,b)=>b[1]-a[1]).slice(0,8),short)}
+// ---- takeaways ----
+function takeaways(){const R=D.metrics,T=SUM.threePicks,[d,lo,hi]=SUM.leadOverItem,p=x=>(x*100).toFixed(1);
+ const G=[['explore','What the results mean',[
+ ['Personal picks earn their place',`Implicit ALS found a hidden song for ${pc(R.als.hit)} of listeners. Suggesting popular songs managed ${pc(R.pop.hit)}.`],
+ ['Popular lists leave most music unseen',`Across every listener tested, the popularity model only ever suggested ${pc(R.pop.coverage)} of the songs. Implicit ALS suggested ${pc(R.als.coverage)}, so far more artists get a chance.`],
+ ['Broad taste groups only get you partway',`Clustering reached ${pc(R.clus.hit)}. Treating listeners as individuals did better in every other personal model.`],
+ ['Accuracy and discovery pull apart',`From three picks, Familiar matched another song the listener plays ${pc(T.familiar.hit)} of the time, and Less obvious ${pc(T.deep.hit)}. (This is an easier check than the main test, so don't compare the two.) The score rewards songs people already found, so it undervalues real discovery.`]]],
+ ['check','What I would recommend',[
+ ['Use Implicit ALS for the main top 10','It had the best hit rate and suits listeners with plenty of history.'],
+ ['Use item-item for "Because you play"',`It trails by ${p(d)} points (95% range ${p(lo)} to ${p(hi)}), but every pick has a plain reason and it responds to new choices at once.`],
+ ['Ask new listeners for three songs','Popularity is only a stopgap when there is no history. Three picks are enough to start personalising.'],
+ ['Let people choose Familiar or Less obvious','The right balance depends on the listener and the moment, so give them the switch.']]],
+ ['build','What I would improve next',[
+ ['Test with real listeners','Compare the models live, and measure saves, skips and whether people come back. This test cannot show whether someone enjoys a new song.'],
+ ['Use newer data with dates','This data ends around 2010 and does not say when songs were played. With dates, I could test what people play next.'],
+ ['Include lighter listeners and lesser-known songs',`Everyone here plays at least 30 of the ${num(N)} most popular songs. Results may be weaker for everyone else.`],
+ ['Fix song details and add sound or genre','Some titles are still wrong. Knowing how songs sound would also help recommend new ones that nobody has played yet.']]]];
+ $('take').innerHTML=G.map(([i,h,l])=>`<div><h3>${ic(i)}${h}</h3><dl>${l.map(([t,x])=>`<div><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl></div>`).join('')}
+// ---- events ----
+const go=v=>{S.v=v;show();try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v)go(d.v);else if(d.m){S.m=d.m;listener()}else if(b.id==='rand'){let n;do n=Math.floor(Math.random()*LS.length);while(n===S.u);S.u=n;S.all=false;listener()}
+ else if(b.id==='allHist'){S.all=!S.all;listener()}
+ else if(d.mode){S.mode=d.mode;build()}
+ else if(d.like){S.picks=[[+d.like,3]];$('q').value='';build();go('build');scrollTo(0,0)}
+ else if(d.p){S.picks=d.p==='x'?[]:mix[d.p][2].map(i=>[i,3]);build()}
+ else if(d.add){S.picks.push([+d.add,3]);$('q').value='';build();$('q').focus()}
+ else if(d.k){const p=S.picks[d.k];p[1]+=+d.d;if(p[1]<1)S.picks.splice(d.k,1);build()}
+ else if(d.y){S.yr=S.yr===+d.y?null:+d.y;explore()}else if(d.by){S.by=d.by;explore()}});
+$('who').onchange=e=>{S.u=+e.target.value;S.all=false;listener()};$('q').oninput=build;
+const route=()=>{const h=location.hash.slice(1);if(views.some(x=>x[0]===h))S.v=h;show()};addEventListener('hashchange',route);
+models();listener();build();explore();takeaways();route();
+}
+}
+</script></body></html>

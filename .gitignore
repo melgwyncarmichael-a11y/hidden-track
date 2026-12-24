@@ -1,0 +1,10 @@
+# raw and processed data, and page data with listeners' full histories
+/data/
+/site/data/
+# made by make_web.py; hidden-track.html is published as index.html
+/web/
+/hidden-track.html
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
